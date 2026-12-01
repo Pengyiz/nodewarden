@@ -50,6 +50,15 @@ async function maybeServeAsset(request: Request, env: Env): Promise<Response | n
   if (isBackendRequestPath(url.pathname)) return null;
 
   const response = await env.ASSETS.fetch(request);
+  // The SPA fallback can serve index.html when a release's asset is missing.
+  const isBuildAsset = url.pathname.startsWith('/assets/') || url.pathname === '/sw.js';
+  if (
+    isBuildAsset &&
+    (response.status === 200 || response.status === 206) &&
+    response.headers.get('Content-Type')?.split(';', 1)[0].trim().toLowerCase() === 'text/html'
+  ) {
+    return webVaultNotFoundResponse(request);
+  }
   return addSearchIndexHeaders(request, response);
 }
 

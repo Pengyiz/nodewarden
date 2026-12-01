@@ -22,9 +22,9 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(APP_SHELL_CACHE)
       .then(async (cache) => {
-        await cache.addAll(CRITICAL_SHELL_URLS);
+        await Promise.all(CRITICAL_SHELL_URLS.map((url) => precacheUrl(cache, url)));
         const nonCriticalUrls = PRECACHE_URLS.filter((url) => !CRITICAL_SHELL_URLS.includes(url));
-        await Promise.allSettled(nonCriticalUrls.map((url) => cache.add(url)));
+        await Promise.allSettled(nonCriticalUrls.map((url) => precacheUrl(cache, url)));
       })
       .then(() => self.skipWaiting())
   );
@@ -52,11 +52,42 @@ function isCacheableResponse(response) {
   return response && response.ok && (response.type === 'basic' || response.type === 'default');
 }
 
+function hasExpectedContent(request, response) {
+  if (!isCacheableResponse(response)) return false;
+  const path = new URL(request.url).pathname;
+  const staticPath = STATIC_PATH_RE.test(path);
+  const mime = (response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
+  if ((staticPath && /\\.m?js$/.test(path)) || request.destination === 'script' || request.destination === 'worker') {
+    return /\\/(?:x-)?(?:java|ecma)script$/.test(mime);
+  }
+  if ((staticPath && path.endsWith('.css')) || request.destination === 'style') return mime === 'text/css';
+  const html = mime === 'text/html' || mime === 'application/xhtml+xml';
+  if (staticPath || ['font', 'image'].includes(request.destination)) return !html;
+  return html;
+}
+
+async function matchResource(cache, request) {
+  const cached = await cache.match(request);
+  if (cached && !hasExpectedContent(request, cached)) {
+    await cache.delete(request);
+    return undefined;
+  }
+  return cached;
+}
+
+async function precacheUrl(cache, url) {
+  const request = new Request(new URL(url, self.location.origin));
+  if (await matchResource(cache, request)) return;
+  const response = await fetch(request, { cache: 'reload' });
+  if (!hasExpectedContent(request, response)) throw new Error('Unexpected response for ' + url);
+  await cache.put(request, response);
+}
+
 async function refreshNavigationCache(request) {
   const cache = await caches.open(APP_SHELL_CACHE);
   try {
     const response = await fetch(request);
-    if (isCacheableResponse(response)) {
+    if (hasExpectedContent(request, response)) {
       await cache.put('/', response.clone());
       await cache.put('/index.html', response.clone());
       await warmStaticDependencies(response.clone());
@@ -81,7 +112,7 @@ async function warmStaticDependencies(response) {
       })
       .filter((url) => url && url.origin === self.location.origin && STATIC_PATH_RE.test(url.pathname))
       .map((url) => url.pathname + url.search);
-    await Promise.allSettled(Array.from(new Set(urls)).map((url) => runtimeCache.add(url)));
+    await Promise.allSettled(Array.from(new Set(urls)).map((url) => precacheUrl(runtimeCache, url)));
     await trimRuntimeCache(runtimeCache, 120);
   } catch {
     // Dependency warming is best-effort; never slow or break navigation for it.
@@ -133,19 +164,24 @@ async function trimRuntimeCache(cache, maxEntries) {
 
 async function cacheFirst(request) {
   const shellCache = await caches.open(APP_SHELL_CACHE);
-  const cachedShell = await shellCache.match(request);
+  const cachedShell = await matchResource(shellCache, request);
   if (cachedShell) return cachedShell;
 
   const runtimeCache = await caches.open(RUNTIME_CACHE);
-  const cachedRuntime = await runtimeCache.match(request);
+  const cachedRuntime = await matchResource(runtimeCache, request);
   if (cachedRuntime) return cachedRuntime;
 
   const legacyRuntime = await matchLegacyRuntimeCache(request);
   if (legacyRuntime) return legacyRuntime;
 
-  const response = await fetch(request);
-  if (isCacheableResponse(response)) {
-    void runtimeCache.put(request, response.clone()).then(() => trimRuntimeCache(runtimeCache, 120));
+  const response = await fetch(request, { cache: 'reload' });
+  if (hasExpectedContent(request, response)) {
+    try {
+      await runtimeCache.put(request, response.clone());
+      await trimRuntimeCache(runtimeCache, 120);
+    } catch {
+      // A full browser cache must not prevent the network response from loading.
+    }
   }
   return response;
 }
@@ -155,7 +191,7 @@ async function matchLegacyRuntimeCache(request) {
   for (const key of keys) {
     if (key === RUNTIME_CACHE || !key.startsWith('nodewarden-pwa-') || !key.endsWith('-runtime')) continue;
     const cache = await caches.open(key);
-    const cached = await cache.match(request);
+    const cached = await matchResource(cache, request);
     if (cached) return cached;
   }
   return null;
@@ -166,7 +202,7 @@ self.addEventListener('fetch', (event) => {
   if (!isSameOriginHttpGet(request)) return;
 
   const url = new URL(request.url);
-  if (NEVER_CACHE_PATH_RE.test(url.pathname)) return;
+  if (url.pathname === '/sw.js' || NEVER_CACHE_PATH_RE.test(url.pathname)) return;
 
   // Connector navigations are protocol pages, not application routes. They must
   // never be replaced with the SPA shell, even when the device is offline.
@@ -175,23 +211,25 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  if (STATIC_PATH_RE.test(url.pathname) || ['script', 'style', 'font', 'image', 'worker'].includes(request.destination)) {
+    event.respondWith(cacheFirst(request));
+    return;
+  }
+
   if (request.mode === 'navigate') {
     event.respondWith(appShellNavigation(request));
     if (navigator.onLine !== false) {
       event.waitUntil(refreshNavigationCache(request));
     }
-    return;
-  }
-
-  if (STATIC_PATH_RE.test(url.pathname) || request.destination === 'script' || request.destination === 'style' || request.destination === 'font' || request.destination === 'image' || request.destination === 'worker') {
-    event.respondWith(cacheFirst(request));
   }
 });
 `;
 }
 
 function buildCacheVersion(isDemo: boolean, urls: string[]): string {
+  // A caching rule change needs a fresh shell even if the asset names haven't changed.
   const digest = createHash('sha256')
+    .update(buildServiceWorkerSource([], ''))
     .update(`${isDemo ? 'demo' : 'app'}\n${urls.join('\n')}`)
     .digest('hex')
     .slice(0, 16);
