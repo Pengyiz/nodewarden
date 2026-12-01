@@ -568,6 +568,7 @@ const en: Record<string, string> = {
   "txt_create_account": "Create Account",
   "txt_registering": "Creating account...",
   "txt_register_failed": "Register failed",
+  "txt_registration_verify_before_retry": "Select “Verify” to confirm your identity in a new tab. Then return here and select “Create Account” again. What you entered will stay in this tab.",
   "txt_web_crypto_unavailable": "Secure browser cryptography is unavailable. Open NodeWarden over HTTPS in a supported browser.",
   "txt_create_folder": "Create Folder",
   "txt_create_folder_failed": "Create folder failed",

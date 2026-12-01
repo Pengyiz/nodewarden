@@ -515,6 +515,7 @@ const de: Record<string, string> = {
   "txt_create_account": "Konto erstellen",
   "txt_registering": "Konto wird erstellt...",
   "txt_register_failed": "Registrierung fehlgeschlagen",
+  "txt_registration_verify_before_retry": "Wählen Sie „Verifizieren“, um Ihre Identität in einem neuen Tab zu bestätigen. Kehren Sie dann hierher zurück und wählen Sie erneut „Konto erstellen“. Ihre Eingaben bleiben in diesem Tab erhalten.",
   "txt_web_crypto_unavailable": "Sichere Browser-Kryptografie ist nicht verfügbar. Öffnen Sie NodeWarden über HTTPS in einem unterstützten Browser.",
   "txt_create_folder": "Ordner erstellen",
   "txt_create_folder_failed": "Fehler beim Erstellen des Ordners",

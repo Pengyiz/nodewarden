@@ -433,7 +433,7 @@ export async function registerAccount(args: {
   masterPasswordHint?: string;
   inviteCode?: string;
   fallbackIterations: number;
-}): Promise<{ ok: true } | { ok: false; message: string }> {
+}): Promise<{ ok: true } | { ok: false; message: string; verificationRequired?: boolean }> {
   try {
     const { email, name, password, masterPasswordHint, inviteCode, fallbackIterations } = args;
     const webCrypto = requireWebCrypto();
@@ -460,6 +460,7 @@ export async function registerAccount(args: {
 
     const resp = await fetch('/api/accounts/register', {
       method: 'POST',
+      redirect: 'manual',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         email: email.toLowerCase(),
@@ -477,6 +478,9 @@ export async function registerAccount(args: {
       }),
     });
 
+    if (resp.type === 'opaqueredirect') {
+      return { ok: false, verificationRequired: true, message: t('txt_registration_verify_before_retry') };
+    }
     if (!resp.ok) {
       const json = await parseJson<TokenError>(resp);
       return { ok: false, message: translateServerError(json?.error_description || json?.error, t('txt_register_failed')) };

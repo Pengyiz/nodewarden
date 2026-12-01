@@ -330,7 +330,8 @@ export function readInitialAppBootstrapState(): InitialAppBootstrapState {
   setWebsiteIconsEnabled(websiteIconsEnabled);
   const session = loadSession();
   const hasInviteCode = !!readInviteCodeFromUrl();
-  const unauthenticatedPhase = hasInviteCode ? 'register' : 'login';
+  const onRegistrationPage = typeof window !== 'undefined' && window.location.pathname === '/register';
+  const unauthenticatedPhase = hasInviteCode || onRegistrationPage ? 'register' : 'login';
 
   return {
     defaultKdfIterations,

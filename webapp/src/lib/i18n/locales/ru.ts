@@ -515,6 +515,7 @@ const ru: Record<string, string> = {
   "txt_create_account": "Создать учетную запись",
   "txt_registering": "Создание учетной записи...",
   "txt_register_failed": "Не удалось зарегистрироваться",
+  "txt_registration_verify_before_retry": "Нажмите «Проверить», чтобы подтвердить свою личность в новой вкладке. Затем вернитесь сюда и снова нажмите «Создать учетную запись». Введённые данные останутся в этой вкладке.",
   "txt_web_crypto_unavailable": "Безопасная криптография браузера недоступна. Откройте NodeWarden по HTTPS в поддерживаемом браузере.",
   "txt_create_folder": "Создать папку",
   "txt_create_folder_failed": "Создать папку не удалось",

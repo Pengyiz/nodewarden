@@ -515,6 +515,7 @@ const sv: Record<string, string> = {
   "txt_create_account": "Skapa konto",
   "txt_registering": "Skapar konto...",
   "txt_register_failed": "Registrering misslyckades",
+  "txt_registration_verify_before_retry": "Välj ”Verifiera” för att bekräfta din identitet i en ny flik. Kom sedan tillbaka hit och välj ”Skapa konto” igen. Det du har fyllt i finns kvar i den här fliken.",
   "txt_web_crypto_unavailable": "Säker webbläsarkryptografi är inte tillgänglig. Öppna NodeWarden via HTTPS i en webbläsare som stöds.",
   "txt_create_folder": "Skapa mapp",
   "txt_create_folder_failed": "Misslyckades med att skapa mapp",

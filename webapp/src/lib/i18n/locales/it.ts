@@ -515,6 +515,7 @@ const it: Record<string, string> = {
   "txt_create_account": "Crea Account",
   "txt_registering": "Creazione Account in corso...",
   "txt_register_failed": "Registrazione fallita",
+  "txt_registration_verify_before_retry": "Seleziona «Verifica» per confermare la tua identità in una nuova scheda. Poi torna qui e seleziona di nuovo «Crea Account». I dati che hai inserito rimarranno in questa scheda.",
   "txt_web_crypto_unavailable": "La crittografia sicura del browser non è disponibile. Apri NodeWarden tramite HTTPS in un browser supportato.",
   "txt_create_folder": "Crea cartella",
   "txt_create_folder_failed": "Impossibile creare la cartella",

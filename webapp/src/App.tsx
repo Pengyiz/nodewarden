@@ -129,6 +129,10 @@ const APP_ROUTE_PATHS = [
 const AUTH_ROUTES: ReadonlySet<string> = new Set(AUTH_ROUTE_PATHS);
 const APP_ROUTES: ReadonlySet<string> = new Set(APP_ROUTE_PATHS);
 
+function registrationPageUrl(inviteCode: string): string {
+  return inviteCode ? `/register#?invite=${encodeURIComponent(inviteCode)}` : '/register';
+}
+
 function isAdminProfile(profile: Profile | null): profile is Profile {
   return String(profile?.role || '').toLowerCase() === 'admin';
 }
@@ -333,13 +337,16 @@ export default function App() {
   useEffect(() => {
     if (!inviteCodeFromUrl) return;
     if (phase === 'locked' || phase === 'app') return;
+    if (location !== '/register') {
+      window.location.replace(registrationPageUrl(inviteCodeFromUrl));
+      return;
+    }
     setPhase('register');
-    if (location !== '/register') navigate('/register');
     if (typeof window !== 'undefined' && typeof window.history?.replaceState === 'function') {
       window.history.replaceState(null, '', '/register');
     }
     setInviteCodeFromUrl('');
-  }, [inviteCodeFromUrl, phase, location, navigate]);
+  }, [inviteCodeFromUrl, phase, location]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
@@ -798,6 +805,18 @@ export default function App() {
         fallbackIterations: defaultKdfIterations,
       });
       if (!resp.ok) {
+        if (resp.verificationRequired) {
+          setConfirm({
+            title: t('txt_create_account'),
+            message: resp.message,
+            confirmText: t('txt_verify'),
+            onConfirm: () => {
+              window.open('/register', '_blank', 'noopener,noreferrer');
+              setConfirm(null);
+            },
+          });
+          return;
+        }
         pushToast('error', resp.message);
         return;
       }
@@ -1997,10 +2016,10 @@ export default function App() {
   }, [phase, location, isPublicSendRoute, navigate]);
 
   useEffect(() => {
-    if (phase === 'register' && (location === '/' || location === '/login') && !isPublicSendRoute) {
-      navigate('/register');
+    if (phase === 'register' && !inviteCodeFromUrl && (location === '/' || location === '/login') && !isPublicSendRoute) {
+      window.location.replace('/register');
     }
-  }, [phase, location, isPublicSendRoute, navigate]);
+  }, [phase, location, isPublicSendRoute, inviteCodeFromUrl]);
 
   useEffect(() => {
     if (phase === 'app' && isImportHashRoute && location !== IMPORT_ROUTE) {
@@ -2298,13 +2317,7 @@ export default function App() {
               pushToast('warning', t('txt_demo_readonly_message'));
               return;
             }
-            if (inviteCodeFromUrl) {
-              setRegisterValues((prev) => ({ ...prev, inviteCode: inviteCodeFromUrl }));
-            }
-            setPendingPasskeyPassword(null);
-            setPasskeyPassword('');
-            setPhase('register');
-            navigate('/register');
+            window.location.assign(registrationPageUrl(inviteCodeFromUrl || registerValues.inviteCode));
           }}
           onLogout={logoutNow}
           onTogglePasswordHint={() => void handleTogglePasswordHint()}

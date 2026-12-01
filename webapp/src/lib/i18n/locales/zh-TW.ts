@@ -568,6 +568,7 @@ const zhTW: Record<string, string> = {
   "txt_create_account": "建立帳戶",
   "txt_registering": "正在註冊...",
   "txt_register_failed": "註冊失敗",
+  "txt_registration_verify_before_retry": "點選「驗證」，在新分頁完成身分驗證，再回到這裡點選「建立帳戶」。已填寫的內容會保留在目前的分頁。",
   "txt_web_crypto_unavailable": "目前瀏覽器環境無法使用安全加密。請透過 HTTPS 開啟 NodeWarden，並使用受支援的現代瀏覽器。",
   "txt_create_folder": "建立資料夾",
   "txt_create_folder_failed": "建立資料夾失敗",

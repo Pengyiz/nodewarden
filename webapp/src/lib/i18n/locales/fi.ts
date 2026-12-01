@@ -515,6 +515,7 @@ const fi: Record<string, string> = {
   "txt_create_account": "Luo tili",
   "txt_registering": "Luodaan tiliä...",
   "txt_register_failed": "Rekisteröinti epäonnistui",
+  "txt_registration_verify_before_retry": "Valitse ”Vahvista” ja tunnistaudu uudessa välilehdessä. Palaa sitten tänne ja valitse uudelleen ”Luo tili”. Syöttämäsi tiedot säilyvät tässä välilehdessä.",
   "txt_web_crypto_unavailable": "Selaimen suojattu salaus ei ole käytettävissä. Avaa NodeWarden HTTPS-yhteydellä tuetussa selaimessa.",
   "txt_create_folder": "Luo kansio",
   "txt_create_folder_failed": "Kansion luonti epäonnistui",

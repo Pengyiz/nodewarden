@@ -82,3 +82,23 @@ test('registration returns an actionable error without contacting the backend', 
     restoreGlobalProperty('fetch', fetchDescriptor);
   }
 });
+
+test('a registration redirect asks for verification without following it with vault credentials', async (context) => {
+  const redirect = new Response(null);
+  Object.defineProperty(redirect, 'type', { value: 'opaqueredirect' });
+  const send = context.mock.method(globalThis, 'fetch', async () => redirect);
+
+  const result = await registerAccount({
+    email: 'register@example.test',
+    name: 'Registration test',
+    password: 'local test password',
+    fallbackIterations: 1,
+  });
+
+  assert.equal(send.mock.callCount(), 1);
+  const [url, init] = send.mock.calls[0].arguments;
+  assert.equal(url, '/api/accounts/register');
+  assert.equal(init?.method, 'POST');
+  assert.equal(init?.redirect, 'manual');
+  assert.ok(!result.ok && result.verificationRequired);
+});
